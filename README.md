@@ -2,6 +2,8 @@
 
 A free, open-source **invoice generator** that runs entirely in your browser. Fill in the form, press **Download PDF**, done. No account, no backend, no tracking — your invoice data never leaves your device.
 
+**Live demo (this repo, GitHub Pages):** https://salmuhairi27.github.io/free-invoice-generator/
+
 **Use it online:** [Clerkwise free invoice generator](https://revenue-engine.s-almuhairi27.workers.dev/?ref=github) — the hosted version also includes a [quote & estimate generator](https://revenue-engine.s-almuhairi27.workers.dev/quote?ref=github), a [receipt generator](https://revenue-engine.s-almuhairi27.workers.dev/receipt?ref=github) and a free invoice & expense tracker for Excel / Google Sheets.
 
 ## Features
