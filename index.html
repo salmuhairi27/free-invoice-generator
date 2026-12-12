@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Free Invoice Generator — No Signup, Works in Your Browser | Clerkwise</title>
+<meta name="description" content="Create a professional invoice in seconds and download it as a PDF. Free, no signup, nothing uploaded — your data never leaves your browser.">
+<link rel="canonical" href="https://revenue-engine.s-almuhairi27.workers.dev/">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Clerkwise Free Invoice Generator","applicationCategory":"BusinessApplication","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<style>
+:root{--ink:#1b2430;--muted:#5b6675;--line:#dfe3e8;--accent:#1f4e79;--bg:#f6f7f9}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+header,main,footer{max-width:980px;margin:0 auto;padding:16px}
+header h1{font-size:26px;margin:8px 0 4px}header p{color:var(--muted);margin:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px;margin:14px 0}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}
+input,textarea,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+textarea{min-height:64px}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:12px;color:var(--muted)}td.num,th.num{text-align:right}
+button{background:var(--accent);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;cursor:pointer}
+button.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.totals{max-width:320px;margin-left:auto}.totals div{display:flex;justify-content:space-between;padding:4px 0}
+.total{font-weight:700;font-size:18px;border-top:2px solid var(--ink)}
+.cta{background:#eaf1f8;border-color:#c9dbeb}
+.cta a{color:var(--accent);font-weight:600}
+#preview h2{color:var(--accent);margin:0}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+@media print{header,footer,.no-print{display:none!important}body{background:#fff}.card{border:0;padding:0;margin:0}}
+</style>
+</head>
+<body>
+<header class="no-print">
+  <h1>Free Invoice Generator</h1>
+  <p>Fill in the form, then press <b>Download PDF</b>. No signup. Nothing is uploaded — everything stays in your browser.</p>
+  <nav class="no-print" style="margin-top:8px;font-size:14px">Hosted version with quote &amp; receipt generators and a free Excel tracker: <a href="https://revenue-engine.s-almuhairi27.workers.dev/?ref=github">Clerkwise</a></nav>
+</header>
+<main>
+  <section class="card no-print" id="form">
+    <div class="grid">
+      <div><label for="from">From (your business)</label><textarea id="from" placeholder="Your Business LLC&#10;Address&#10;email@example.com"></textarea></div>
+      <div><label for="to">Bill to</label><textarea id="to" placeholder="Client Co.&#10;Address"></textarea></div>
+      <div><label for="num">Invoice number</label><input id="num" value="INV-0001"></div>
+      <div><label for="cur">Currency</label><select id="cur"><option>USD</option><option>AED</option><option>EUR</option><option>GBP</option><option>SAR</option><option>INR</option><option>CAD</option><option>AUD</option></select></div>
+      <div><label for="date">Invoice date</label><input id="date" type="date"></div>
+      <div><label for="due">Due date</label><input id="due" type="date"></div>
+    </div>
+    <table style="margin-top:14px"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th><th></th></tr></thead><tbody id="items"></tbody></table>
+    <p><button class="ghost" id="add" type="button">+ Add line</button></p>
+    <div class="grid"><div><label for="tax">Tax %</label><input id="tax" type="number" value="0" min="0" step="0.01"></div>
+    <div><label for="notes">Payment details / notes</label><textarea id="notes" placeholder="Bank / PayPal details, payment terms"></textarea></div></div>
+  </section>
+
+  <section class="card" id="preview" aria-live="polite"></section>
+
+  <p class="no-print"><button id="print" type="button">Download PDF</button> <button class="ghost" id="reset" type="button">Clear</button></p>
+
+  <section class="card no-print">
+    <h2 style="font-size:18px">How to make an invoice</h2>
+    <ol><li>Add your business details and your client's details.</li><li>Give the invoice a unique number and a due date.</li><li>List each service with quantity and rate; tax is calculated for you.</li><li>Add how the client should pay you, then download the PDF and email it.</li></ol>
+    <h2 style="font-size:18px">Is this really free?</h2><p>Yes. The generator is free with no watermark. It is open source under the MIT licence.</p>
+    <h2 style="font-size:18px">Is my data private?</h2><p>The page runs entirely in your browser. Your invoice is never sent to a server. A draft is saved on this device only, so you can come back later.</p>
+  </section>
+</main>
+<footer class="no-print"><small>Open source (MIT) · <a href="https://revenue-engine.s-almuhairi27.workers.dev/?ref=github">Clerkwise free tools</a> · Not tax or legal advice.</small></footer>
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const KEY = 'clerkwise-invoice-v1';
+  const fields = ['from','to','num','cur','date','due','tax','notes'];
+  let items = [{d:'',q:1,r:0}];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const money = v => { try { return new Intl.NumberFormat(undefined,{style:'currency',currency:$('cur').value}).format(v); } catch(e){ return v.toFixed(2); } };
+  function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)||'null'); if(s){ fields.forEach(f=>{ if(s[f]!=null) $(f).value=s[f]; }); if(Array.isArray(s.items)&&s.items.length) items=s.items; } } catch(e){} }
+  function save(){ try { const s={items}; fields.forEach(f=>s[f]=$(f).value); localStorage.setItem(KEY, JSON.stringify(s)); } catch(e){} }
+  function renderItems(){
+    $('items').innerHTML = items.map((it,i)=>`<tr><td><input data-i="${i}" data-k="d" value="${esc(it.d)}" placeholder="Service"></td><td class="num"><input data-i="${i}" data-k="q" type="number" min="0" step="any" value="${it.q}" style="width:70px"></td><td class="num"><input data-i="${i}" data-k="r" type="number" min="0" step="any" value="${it.r}" style="width:100px"></td><td class="num">${money((+it.q||0)*(+it.r||0))}</td><td><button type="button" class="ghost" data-del="${i}" aria-label="Remove line">×</button></td></tr>`).join('');
+  }
+  function totals(){ const sub = items.reduce((a,it)=>a+(+it.q||0)*(+it.r||0),0); const tax = sub*(+$('tax').value||0)/100; return {sub,tax,total:sub+tax}; }
+  function preview(){
+    const t = totals(), nl = s => esc(s).replace(/\n/g,'<br>');
+    $('preview').innerHTML = `<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><div><h2>INVOICE</h2><div>${esc($('num').value)}</div></div><div style="text-align:right">Date: ${esc($('date').value)}<br>Due: ${esc($('due').value)}</div></div>
+    <div class="grid" style="margin:16px 0"><div><small>FROM</small><div>${nl($('from').value)}</div></div><div><small>BILL TO</small><div>${nl($('to').value)}</div></div></div>
+    <table><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr></thead><tbody>${items.map(it=>`<tr><td>${esc(it.d)}</td><td class="num">${esc(it.q)}</td><td class="num">${money(+it.r||0)}</td><td class="num">${money((+it.q||0)*(+it.r||0))}</td></tr>`).join('')}</tbody></table>
+    <div class="totals"><div><span>Subtotal</span><span>${money(t.sub)}</span></div><div><span>Tax (${esc($('tax').value||0)}%)</span><span>${money(t.tax)}</span></div><div class="total"><span>Total due</span><span id="grand">${money(t.total)}</span></div></div>
+    ${$('notes').value ? `<p style="margin-top:16px"><small>PAYMENT DETAILS</small><br>${nl($('notes').value)}</p>` : ''}`;
+  }
+  function all(){ renderItems(); preview(); save(); }
+  $('items').addEventListener('input', e => { const i=e.target.dataset.i, k=e.target.dataset.k; if(i==null) return; items[i][k]=e.target.value; preview(); save();
+    const row=e.target.closest('tr'); row.children[3].textContent = money((+items[i].q||0)*(+items[i].r||0)); });
+  $('items').addEventListener('click', e => { const d=e.target.dataset.del; if(d==null) return; items.splice(+d,1); if(!items.length) items=[{d:'',q:1,r:0}]; all(); });
+  $('add').onclick = () => { items.push({d:'',q:1,r:0}); all(); };
+  fields.forEach(f => $(f).addEventListener('input', () => { preview(); save(); if(f==='cur') renderItems(); }));
+  $('print').onclick = () => window.print();
+  $('reset').onclick = () => { try{localStorage.removeItem(KEY);}catch(e){} location.reload(); };
+  const today = new Date(), due = new Date(Date.now()+14*864e5), iso = d => d.toISOString().slice(0,10);
+  $('date').value = iso(today); $('due').value = iso(due);
+  load(); all();
+  window.__clerkwise = { totals, setItems: v => { items = v; all(); } };
+})();
+</script>
+</body>
+</html>
